@@ -24,6 +24,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e2a;font-family:
 .ui.on{display:block}
 .pe{pointer-events:auto}
 .panel{background:rgba(22,16,44,.80);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.low .panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(22,16,44,.95)}
+.setc{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:12px}.setc .btn{font-size:19px;padding:11px 16px}
 .btn{pointer-events:auto;border:0;border-radius:18px;font-family:inherit;font-weight:700;color:#fff;cursor:pointer;font-size:22px;padding:13px 24px;background:#00b26f;box-shadow:0 6px 0 #00804f,0 10px 22px rgba(0,0,0,.3);transition:transform .08s,box-shadow .08s;letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.18)}
 .btn:active{transform:translateY(5px);box-shadow:0 1px 0 #00804f}
 .btn.pink{background:#ff4fa3;box-shadow:0 6px 0 #c22a77,0 10px 22px rgba(0,0,0,.3)}.btn.pink:active{box-shadow:0 1px 0 #c22a77}
@@ -145,7 +147,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e2a;font-family:
     <button class="btn pink" id="bAvatar">👗 AVATAR</button>
     <button class="btn purple" id="bAch">🏆 CONQUISTAS</button>
   </div>
-  <div class="menuB"><span class="chip" id="mStars"></span><span class="chip" id="mCats"></span><span class="chip" id="mCoins"></span><button class="btn gray" id="bDance">💃</button><button class="btn gray" id="bSnd"></button><button class="btn gray" id="bMus"></button><button class="btn gray" id="bFull" title="Tela cheia">⛶</button><button class="btn yellow" id="bInst" style="display:none;font-size:16px;padding:9px 14px">📲 Instalar</button></div>
+  <div class="menuB"><span class="chip" id="mStars"></span><span class="chip" id="mCats"></span><span class="chip" id="mCoins"></span><button class="btn gray" id="bDance">💃</button><button class="btn gray" id="bSet">⚙️</button><button class="btn yellow" id="bInst" style="display:none;font-size:16px;padding:9px 14px">📲 Instalar</button></div>
 </div>
 
 <div id="uiWorlds" class="ui">
@@ -237,7 +239,7 @@ const itemName=(c,it)=>c==='p'&&(it[0]==='p1'||it[0]==='p2')?S.names[it[0]==='p1
 const DEF={coins:0,stars:{},cats:{},unl:0,eq:{hs:'s0',hc:'c2',tp:'t0',bt:'b0',sh:'k0',f:'f0',g:'g1',a:'a0',bk:'n0',p:'p1',tr:'r0'},pw:{dj:true,mag:false,turbo:false},names:{c1:'Pretinho',c2:'Branquinho'},ach:[],st:{deaths:0,coinsAll:0,levels:0,perfect:0,changes:0,cps:0,dances:0,cats:0},snd:true,mus:true};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function load(){const d=clone(DEF);try{let s=JSON.parse(localStorage.getItem(KEY));if(!s){const o=JSON.parse(localStorage.getItem(OLDKEY));if(o)s={coins:o.coins||0,stars:o.stars||{},unl:o.unl||0,st:o.st||{},snd:o.snd,mus:o.mus}}
- if(s){for(const k of ['coins','stars','unl','snd','mus','cats','ach'])if(s[k]!=null)d[k]=s[k];for(const k of ['eq','pw','names','st'])d[k]=Object.assign(clone(DEF[k]),s[k]||{})}}catch(e){}
+ if(s){for(const k of ['coins','stars','unl','snd','mus','cats','ach','q'])if(s[k]!=null)d[k]=s[k];for(const k of ['eq','pw','names','st'])d[k]=Object.assign(clone(DEF[k]),s[k]||{})}}catch(e){}
  for(const c in DEF.eq)if(!item(c,d.eq[c]))d.eq[c]=DEF.eq[c];return d}
 let S=load();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -348,10 +350,15 @@ function musSched(i,t,s){const so=SONG,st=i%16,bar=(i>>4)%16,sec=bar>>2,bi=bar%4
 
 /* ================= THREE SETUP ================= */
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isTouch?1.6:2));
+const GPU=(()=>{try{const c=document.createElement('canvas'),g=c.getContext('webgl');if(!g)return '';const e=g.getExtension('WEBGL_debug_renderer_info'),s=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER),l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();return String(s||'')}catch(_){return ''}})();
+const ANDROID=/Android/i.test(navigator.userAgent);
+const AUTOLOW=(/Mali/i.test(GPU)&&!/Mali-G(6[1-9]\d|7\d+|9\d+)|Immortalis/i.test(GPU))||/PowerVR|IMG|Vivante|Unisoc|SwiftShader|llvmpipe/i.test(GPU)||(ANDROID&&/Adreno[^0-9]*[1-5]\d\d\b/i.test(GPU))||(ANDROID&&(navigator.deviceMemory||8)<=3);
+const LOW=S.q==='low'||(S.q!=='high'&&AUTOLOW);document.documentElement.classList.toggle('low',LOW);
+const PRMAX=LOW?Math.min(window.devicePixelRatio||1,1):Math.min(window.devicePixelRatio||1,isTouch?1.6:2),PRMIN=LOW?.55:Math.min(PRMAX,.85);let PR=PRMAX;
+const renderer=new THREE.WebGLRenderer({antialias:!LOW,powerPreference:'high-performance'});
+renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.shadowMap.enabled=!LOW;renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
 $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -360,7 +367,7 @@ const pmrem=new THREE.PMREMGenerator(renderer);
 scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
 scene.environmentIntensity=.5;
 const hemi=new THREE.HemisphereLight(0xffffff,0x7c8fb0,1);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,2.5);sun.castShadow=true;
+const sun=new THREE.DirectionalLight(0xffffff,2.5);sun.castShadow=!LOW;
 sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);
 Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:220});sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;scene.add(sun);scene.add(sun.target);
@@ -370,7 +377,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1000,32,16),new THREE.ShaderMa
  vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform vec3 top,mid,bot;varying vec3 vP;void main(){float h=vP.y;vec3 c=h>0.?mix(mid,top,pow(h,.55)):mix(mid,bot,pow(-h,.45));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
 sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
-function applyTheme(th){skyU.top.value.set(th.sky[0]);skyU.mid.value.set(th.sky[1]);skyU.bot.value.set(th.sky[2]);scene.fog.color.set(th.fog);scene.fog.near=th.fogN;scene.fog.far=th.fogF;hemi.color.set(th.hemi[0]);hemi.groundColor.set(th.hemi[1]);hemi.intensity=th.hI;sun.color.set(th.sunC);sun.intensity=th.sunI}
+function applyTheme(th){skyU.top.value.set(th.sky[0]);skyU.mid.value.set(th.sky[1]);skyU.bot.value.set(th.sky[2]);scene.fog.color.set(th.fog);scene.fog.near=th.fogN;scene.fog.far=th.fogF;hemi.color.set(th.hemi[0]);hemi.groundColor.set(th.hemi[1]);hemi.intensity=th.hI*(LOW?1.45:1);sun.color.set(th.sunC);sun.intensity=th.sunI}
 
 /* ================= TEXTURES & MATERIALS ================= */
 const TC={};
@@ -387,7 +394,7 @@ const TEX={
  conf:tex('conf',16,16,(g)=>{g.fillStyle='#fff';g.fillRect(2,4,12,8)})};
 const GC={},MC={};
 function boxGeo(w,h,d){const k=w.toFixed(2)+'_'+h.toFixed(2)+'_'+d.toFixed(2);if(GC[k])return GC[k];const g=new THREE.BoxGeometry(w,h,d);const uv=g.attributes.uv;const dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;uv.setXY(i,uv.getX(i)*dims[f][0]/2,uv.getY(i)*dims[f][1]/2)}g.userData.keep=true;return GC[k]=g}
-function stdMat(o){return new THREE.MeshStandardMaterial(Object.assign({roughness:.6,metalness:0},o))}
+function stdMat(o){if(LOW){const p={};for(const k in o)if(k!=='roughness'&&k!=='metalness')p[k]=o[k];return new THREE.MeshLambertMaterial(p)}return new THREE.MeshStandardMaterial(Object.assign({roughness:.6,metalness:0},o))}
 function mats(color,o={}){const key=color+'|'+(o.em||'')+'|'+(o.op||'');if(!o.unique&&MC[key])return MC[key];const base={color:new THREE.Color(color),roughness:o.rough??.45,metalness:0};if(o.em){base.emissive=new THREE.Color(o.em);base.emissiveIntensity=o.emI??.8}if(o.op){base.transparent=true;base.opacity=o.op}const s=stdMat({...base,map:TEX.side}),t=stdMat({...base,map:TEX.top});const m=[s,s,t,s,s,s];if(!o.unique){s.userData.keep=t.userData.keep=true;MC[key]=m}return m}
 
 /* ================= AVATAR ================= */
@@ -765,19 +772,19 @@ function decorate(th){let minZ=0,minY=0,maxY=0;for(const p of LV.parts){minZ=Mat
  const R=LV.R,r=LV.r,fl_=th.floor,z0=minZ-90,z1=90,fy=minY-22;LV.killY=fy+3;
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),floorMat(fl_));fl.rotation.x=-Math.PI/2;fl.position.set(0,fy,(z0+z1)/2);fl.receiveShadow=true;LV.group.add(fl);LV.floor=fl;
  const cloudCol={candy:'#ffe3f1',lava:'#5a3a3a',ice:'#eef7ff',stage:'#6a3fb8',blanket:'#ffffff'}[fl_]||'#ffffff';
- const nC=fl_==='lava'?24:fl_==='stage'?26:60,ins=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),stdMat({color:cloudCol,roughness:1,emissive:cloudCol,emissiveIntensity:fl_==='lava'?0:fl_==='stage'?.35:.15}),nC*5),mx=new THREE.Matrix4(),q=new THREE.Quaternion(),sv=new V3(),pv=new V3();
+ const nC=Math.round((fl_==='lava'?24:fl_==='stage'?26:60)*(LOW?.45:1)),ins=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),stdMat({color:cloudCol,roughness:1,emissive:cloudCol,emissiveIntensity:fl_==='lava'?0:fl_==='stage'?.35:.15}),nC*5),mx=new THREE.Matrix4(),q=new THREE.Quaternion(),sv=new V3(),pv=new V3();
  let ii=0;for(let i=0;i<nC;i++){const sx=R()<.5?-1:1,cx=sx*r(30,150),cy=r(fy+3,maxY+30),cz=r(z0,z1),s=r(3,6.5);for(let k=0;k<5;k++){sv.set(s*r(.7,1.2),s*r(.55,.8),s*r(.7,1.1));pv.set(cx+(k-2)*s*.8,cy+r(-.4,.6)*s,cz+r(-1,1)*s);mx.compose(pv,q,sv);ins.setMatrixAt(ii++,mx)}}LV.group.add(ins);
  const topC={candy:'#ff8fc4',ice:'#ffffff',lava:'#3a2a2a',stage:'#2b1d55',blanket:'#ffd1e6'}[fl_]||'#5fd16a',rockC={lava:'#241414',ice:'#9fd0f0',stage:'#160c30',blanket:'#c9a27a'}[fl_]||'#9a6a45',trees=fl_==='cloud'||fl_==='candy'||fl_==='blanket';
- const nI=fl_==='lava'?14:10;for(let i=0;i<nI;i++){const sx=R()<.5?-1:1,x=sx*r(40,130),y=r(fy+10,maxY+10),z=r(z0,z1),s=r(4,9),g=new THREE.Group();
+ const nI=LOW?5:fl_==='lava'?14:10;for(let i=0;i<nI;i++){const sx=R()<.5?-1:1,x=sx*r(40,130),y=r(fy+10,maxY+10),z=r(z0,z1),s=r(4,9),g=new THREE.Group();
    g.add(M(new THREE.CylinderGeometry(s,s*.92,s*.35,9),stdMat({color:topC,roughness:.8,flatShading:true,emissive:fl_==='stage'?'#ff3fa4':'#000000',emissiveIntensity:fl_==='stage'?.25:0})));
    const rock=M(new THREE.ConeGeometry(s*.9,s*1.6,8),stdMat({color:rockC,roughness:.9,flatShading:true}));rock.rotation.x=Math.PI;rock.position.y=-s*.95;g.add(rock);
    if(trees){for(let k=0;k<3;k++){const tr=new THREE.Group(),cd=fl_==='candy';const tk=M(new THREE.CylinderGeometry(.35,.45,2.6,6),stdMat({color:cd?'#ffffff':'#8a5a35'}));tk.position.y=1.3;tr.add(tk);const cr=M(cd?new THREE.TorusGeometry(1.1,.45,10,20):new THREE.SphereGeometry(1.6,10,8),stdMat({color:cd?th.cols[k%th.cols.length]:fl_==='blanket'?['#ff9ac8','#ffd1e6','#c69bff'][k]:['#3fbf5a','#56d36b','#ff8fb8'][k],roughness:.6,flatShading:!cd}));cr.position.y=3.3;tr.add(cr);tr.position.set(r(-s*.6,s*.6),s*.17,r(-s*.6,s*.6));g.add(tr)}}
    if(fl_==='lava'){const gl=new THREE.Mesh(new THREE.CylinderGeometry(s*.3,s*.3,.2,10),stdMat({color:'#ff6a20',emissive:'#ff4000',emissiveIntensity:2}));gl.position.y=s*.18;g.add(gl)}
    g.position.set(x,y,z);LV.group.add(g)}
- for(let i=0;i<12;i++){const o=decoObj(fl_,R,r),sx=R()<.5?-1:1;o.position.set(sx*r(24,48),r(minY-2,maxY+16),r(minZ-10,10));o.rotation.y=r(0,6);LV.group.add(o);LV.deco.push({o,by:o.position.y,s:r(.6,1.3),ph:r(0,6),a:r(.6,1.6),r:fl_==='stage'||fl_==='ice'?r(-.8,.8):0})}
- if(fl_==='stage'){const bm=['#ff3fa4','#30e3ff','#ffe14d','#a06bff'];for(let zz=0;zz>minZ-20;zz-=26)for(const sx of [-1,1]){const h=46,geo=new THREE.ConeGeometry(6,h,20,1,true);geo.translate(0,-h/2,0);const c=bm[(LV.beams.length)%4],m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.position.set(sx*15,maxY+30,zz);LV.group.add(m);LV.beams.push({o:m,s:r(.5,1),ph:r(0,6)})}}
+ for(let i=0;i<(LOW?6:12);i++){const o=decoObj(fl_,R,r),sx=R()<.5?-1:1;o.position.set(sx*r(24,48),r(minY-2,maxY+16),r(minZ-10,10));o.rotation.y=r(0,6);LV.group.add(o);LV.deco.push({o,by:o.position.y,s:r(.6,1.3),ph:r(0,6),a:r(.6,1.6),r:fl_==='stage'||fl_==='ice'?r(-.8,.8):0})}
+ if(fl_==='stage'){const bm=['#ff3fa4','#30e3ff','#ffe14d','#a06bff'];for(let zz=0;zz>minZ-20;zz-=LOW?52:26)for(const sx of [-1,1]){const h=46,geo=new THREE.ConeGeometry(6,h,20,1,true);geo.translate(0,-h/2,0);const c=bm[(LV.beams.length)%4],m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.position.set(sx*15,maxY+30,zz);LV.group.add(m);LV.beams.push({o:m,s:r(.5,1),ph:r(0,6)})}}
  if(fl_==='ice'||fl_==='lava'){const ic=fl_==='ice';for(let i=0;i<16;i++){const sx=R()<.5?-1:1,h=r(25,70),c=M(new THREE.ConeGeometry(r(12,26),h,ic?6:9),stdMat({color:ic?'#e9f6ff':'#2a1414',roughness:ic?.2:.9,flatShading:true}));c.position.set(sx*r(50,200),fy+h/2-2,r(z0,z1));LV.group.add(c);if(!ic){const top=new THREE.Mesh(new THREE.SphereGeometry(4,10,8),stdMat({color:'#ff7a20',emissive:'#ff4a00',emissiveIntensity:2.5}));top.position.set(c.position.x,fy+h-2,c.position.z);LV.group.add(top)}}}
- if(fl_==='ice'||fl_==='lava'||fl_==='stage'||fl_==='blanket'){const ic=fl_==='ice',N=fl_==='stage'||fl_==='blanket'?220:450,arr=new Float32Array(N*3);for(let i=0;i<N;i++){arr[i*3]=r(-45,45);arr[i*3+1]=r(-15,40);arr[i*3+2]=r(-45,45)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(arr,3));
+ if(fl_==='ice'||fl_==='lava'||fl_==='stage'||fl_==='blanket'){const ic=fl_==='ice',N=Math.round((fl_==='stage'||fl_==='blanket'?220:450)*(LOW?.5:1)),arr=new Float32Array(N*3);for(let i=0;i<N;i++){arr[i*3]=r(-45,45);arr[i*3+1]=r(-15,40);arr[i*3+2]=r(-45,45)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(arr,3));
   const pm=new THREE.PointsMaterial({map:fl_==='blanket'?TEX.heart:fl_==='stage'?TEX.star:TEX.spark,size:ic?.7:fl_==='lava'?.5:.9,color:ic?'#ffffff':fl_==='lava'?'#ffa040':fl_==='stage'?'#ff9ad5':'#ffb3cf',transparent:true,depthWrite:false,blending:ic||fl_==='blanket'?THREE.NormalBlending:THREE.AdditiveBlending,fog:false});const pts=new THREE.Points(g,pm);pts.frustumCulled=false;LV.group.add(pts);LV.pts={pts,arr,g,snow:ic}}}
 function clearLevel(){if(!LV)return;scene.remove(LV.group);disposeTree(LV.group);LV=null}
 function buildLevel(i){clearLevel();const w=i/3|0,s=i%3,d=i/(NLV-1),th=WORLDS[w],R=rng(9001+i*7919);
@@ -788,7 +795,7 @@ function buildLevel(i){clearLevel();const w=i/3|0,s=i%3,d=i/(NLV-1),th=WORLDS[w]
  let pool=th.secs.slice();if(i===0)pool=['jumps','stairs','zigzag'];else if(i===1)pool=['jumps','stairs','zigzag','killfloor','beam'];
  const n=5+s+Math.min(w,3),starAt=[1,Math.floor(n/2),n-1];let last='',catK=2+(R()*(n-3)|0);if(starAt.includes(catK))catK++;
  for(let k=0;k<n;k++){let t,g=0;do{t=pool[(R()*pool.length)|0]}while(t===last&&++g<10);last=t;SEC[t](c,d);if(starAt.includes(k))starBranch(c);else if(!LV.cat&&k>=catK)catBranch(c);if(k%2===1&&k<n-1)checkpoint(c)}
- finish(c);if(!LV.cat)placeCat(c.x-6,c.y,c.z-9,Math.PI/2);levelNpcs();decorate(th)}
+ finish(c);if(!LV.cat)placeCat(c.x-6,c.y,c.z-9,Math.PI/2);levelNpcs();decorate(th);try{renderer.compile(scene,camera)}catch(_){}pfHold=T+2.5}
 
 /* ================= LOBBY ================= */
 const lobby=new THREE.Group();scene.add(lobby);
@@ -907,7 +914,7 @@ function setMode(m){mode=m;['uiMenu','uiWorlds','uiAvatar','uiAch','uiHud'].forE
  if(m!=='play'){if(LV)clearLevel();if(G&&G.debris)G.debris.forEach(d=>scene.remove(d.o));G=null;lobby.visible=true;applyTheme(WORLDS[0]);AV.root.visible=true;AV.root.position.set(0,.3,0);AV.tag.visible=false;if(TRAIL)TRAIL.pts.length=0;if(!musOn||musW!==0)musicStart(0);if(FAM){const v=m!=='avatar';FAM.npcs.forEach(A=>A.root.visible=v);FAM.cats.forEach(c=>c.P.g.visible=v&&S.eq.p!=='p'+c.kind)}}
  else{lobby.visible=false;AV.tag.visible=true}
  checkRot()}
-function updMenu(){$('mCoins').textContent='🪙 '+S.coins;$('mStars').textContent='⭐ '+totStars()+'/'+NLV*3;$('mCats').textContent='🐱 '+catCount()+'/'+NLV;$('bSnd').textContent=S.snd?'🔊':'🔇';$('bMus').textContent=S.mus?'🎵':'🔕'}
+function updMenu(){$('mCoins').textContent='🪙 '+S.coins;$('mStars').textContent='⭐ '+totStars()+'/'+NLV*3;$('mCats').textContent='🐱 '+catCount()+'/'+NLV}
 function buildWorlds(){let h='';WORLDS.forEach((w,wi)=>{h+=`<div class="wcard" style="background:${w.grad}"><div class="we">${w.e}</div><div class="wn">Mundo ${wi+1}</div><div class="wt">${w.n}</div><div class="wl">`;for(let s=0;s<3;s++){const i=wi*3+s,lk=i>S.unl,st=S.stars[i];h+=`<button class="lvb ${lk?'lock':''}" data-lv="${i}" ${lk?'disabled':''}>${lk?'🔒':lvName(i)}<small>${lk?'&nbsp;':st!=null?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆'}</small>${S.cats[i]?'<i class="ct">🐱</i>':''}</button>`}h+='</div></div>'});$('worldList').innerHTML=h;$('wStars').textContent='⭐ '+totStars()+'/'+NLV*3}
 function curLook(){return ITEMS.lk.l.find(x=>Object.keys(x[3]).every(k=>S.eq[k]===x[3][k]))}
 function buildShop(){$('tabs').innerHTML=Object.keys(ITEMS).map(k=>`<button class="tab ${k===tab?'on':''}" data-tab="${k}"><span class="ti">${ITEMS[k].ic}</span>${ITEMS[k].n}</button>`).join('');
@@ -930,8 +937,8 @@ $('bPlay').onclick=()=>{SFX.click();goFull();buildWorlds();setMode('worlds')};
 $('bAvatar').onclick=()=>{SFX.click();tab='lk';AVROT=0;buildShop();setMode('avatar')};
 $('bAch').onclick=()=>{SFX.click();buildAch();setMode('ach')};
 $('wBack').onclick=$('cBack').onclick=$('aBack').onclick=()=>{SFX.click();updMenu();setMode('menu')};
-$('bSnd').onclick=()=>{S.snd=!S.snd;save();updMenu();SFX.click()};
-$('bMus').onclick=()=>{S.mus=!S.mus;save();updMenu();if(S.mus)musicStart(mode==='play'&&LV?LV.w+1:0);else musicStop()};
+function settings(){modal(`<h2>⚙️ Ajustes</h2><div class="setc"><button class="btn purple" data-a="snd">${S.snd?'🔊 Sons: ligados':'🔇 Sons: desligados'}</button><button class="btn purple" data-a="mus">${S.mus?'🎵 Música: ligada':'🔕 Música: desligada'}</button>${fsReq&&!STANDALONE?`<button class="btn purple" data-a="full">⛶ ${fsEl()?'Sair da tela cheia':'Tela cheia'}</button>`:''}<button class="btn pink" data-a="q">${LOW?'⚡ Gráfico: leve (mais rápido)':'✨ Gráfico: bonito'}</button>${AUTOLOW?'<div style="font-size:13px;opacity:.8">Este celular joga melhor no modo leve.</div>':''}<button class="btn" data-a="close">Fechar</button></div>`)}
+$('bSet').onclick=()=>{ac();SFX.click();settings()};
 $('hMenu').onclick=()=>pause();
 $('rotOk').onclick=()=>{rotOk=true;checkRot()};
 $('polaroid').onclick=()=>{ac();SFX.click();album()};
@@ -940,7 +947,8 @@ $('bDance').onclick=$('aDance').onclick=toggleEmo;$('hEmo').addEventListener('po
 $('emoBar').addEventListener('click',e=>{const b=e.target.closest('[data-emo]');if(b)emote(b.dataset.emo)});
 $('modal').querySelector('.mback').addEventListener('click',()=>{if(mode!=='play')closeModal()});
 $('mcard').addEventListener('click',e=>{const ph=e.target.closest('[data-ph]');if(ph){SFX.click();showPhoto(+ph.dataset.ph);return}const b=e.target.closest('[data-a]');if(!b)return;SFX.click();const a=b.dataset.a;
- if(a==='resume'){closeModal();if(G&&G.state==='pause')G.state='play';musicStart(LV.w+1)}else if(a==='restart')startLevel(G.i);else if(a==='next')startLevel(G.i+1);else if(a==='map'){buildWorlds();setMode('worlds')}else if(a==='close')closeModal();else if(a==='album')album()});
+ if(a==='resume'){closeModal();if(G&&G.state==='pause')G.state='play';musicStart(LV.w+1)}else if(a==='restart')startLevel(G.i);else if(a==='next')startLevel(G.i+1);else if(a==='map'){buildWorlds();setMode('worlds')}else if(a==='close')closeModal();else if(a==='album')album();
+ else if(a==='snd'){S.snd=!S.snd;save();settings()}else if(a==='mus'){S.mus=!S.mus;save();if(S.mus)musicStart(0);else musicStop();settings()}else if(a==='full'){toggleFull();setTimeout(settings,350)}else if(a==='q'){S.q=LOW?'high':'low';save();location.reload()}});
 function pause(){if(!G||G.state!=='play')return;G.state='pause';save();musicStop();modal(`<h2>⏸ Pausado</h2><div class="stats"><span class="chip">🪙 ${G.coins}</span><span class="chip">⭐ ${G.stars}/3</span><span class="chip">🐱 ${LV.cat&&LV.cat.got?'Achou!':'Escondido'}</span><span class="chip">🚩 ${G.cp}/${LV.cps.length-2}</span></div><div class="mrow"><button class="btn" data-a="resume">▶ Continuar</button><button class="btn purple" data-a="restart">↻ Reiniciar</button><button class="btn yellow" data-a="map">🗺️ Mapa</button></div>`)}
 function showWin(){const i=G.i,n=G.stars,tm=Math.floor(G.time),mm=Math.floor(tm/60),ss=String(tm%60).padStart(2,'0'),fin=i===NLV-1,hasF=window.FOTOS&&FOTOS.length,F=hasF?FOTOS[i%FOTOS.length]:null;
  const msg=fin?'<div class="love">Feito com muito amor pelo Papai Bruno e pela Mamãe Tati 💖</div>':G.newPh?'<div class="love">📷 Nova foto no Álbum!</div>':'';
@@ -954,13 +962,18 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(mode==='play')pause();musicStop()}else if(mode!=='play')musicStart(0)});
 
 /* ================= LOOP ================= */
+let pfT=0,pfN=0,pfGood=0,pfHold=3;
+function perf(dt){if(T<pfHold||document.hidden){pfT=pfN=0;return}pfT+=dt;pfN++;if(pfT<1)return;const fps=pfN/pfT;pfT=pfN=0;
+ if(fps<42&&PR>PRMIN){PR=Math.max(PRMIN,PR-(fps<30?.15:.08));renderer.setPixelRatio(PR);pfGood=0}else if(fps>56){if(++pfGood>=3&&PR<PRMAX){PR=Math.min(PRMAX,PR+.05);renderer.setPixelRatio(PR);pfGood=0}}else pfGood=0}
+const BLOB=LOW?(()=>{const t=tex('blob',64,64,g=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.6)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)});const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=2;scene.add(m);return m})():null;
+function updBlob(){if(!BLOB)return;let x,y,h=0;if(mode==='play'&&G&&LV){if(G.state==='dead'){BLOB.visible=false;return}x=PL.pos.x;const z=PL.pos.z;y=-1e9;for(const p of LV.parts){if(!solidNow(p))continue;if(Math.abs(x-p.x)<p.hx&&Math.abs(z-p.z)<p.hz){const t=p.y+p.hy;if(t<=PL.pos.y+.25&&t>y)y=t}}if(y<-1e8){BLOB.visible=false;return}h=PL.pos.y-y;BLOB.position.set(x,y+.05,z)}else BLOB.position.set(AV.root.position.x,.34,AV.root.position.z);const s=clamp(1-h/22,.35,1);BLOB.visible=true;BLOB.scale.setScalar(s);BLOB.material.opacity=s}
 let last=performance.now(),acc=0,bubT=3,bubI=0;const _pt=new V3(),_po=new V3();
 const LOBBY_LINES=[[0,'Oi, filha! 💖'],[1,'Te amo, Olívia!'],[0,'Bora jogar? 🎮'],[1,'Que look lindo! 👗'],[0,'Partiu obby! 🚀'],[1,'Você é incrível! ✨'],[0,'Cadê os gatinhos? 🐱'],[1,'Vamos dançar? 💃']];
 function follow(P,dt,side,mv){const f=PL.face,p=PL.pos;if(P.ground){_pt.set(p.x+side*1.9*Math.cos(f)-1.6*Math.sin(f),0,p.z-side*1.9*Math.sin(f)-1.6*Math.cos(f));const k=1-Math.exp(-dt*7);P.g.position.x=lerp(P.g.position.x,_pt.x,k);P.g.position.z=lerp(P.g.position.z,_pt.z,k);P.g.position.y=lerp(P.g.position.y,p.y,1-Math.exp(-dt*(PL.ground?12:5)))}
  else{_pt.set(p.x+side*1.7*Math.cos(f)-1.8*Math.sin(f),p.y+3.2+Math.sin(T*3)*.3,p.z-side*1.7*Math.sin(f)-1.8*Math.cos(f));P.g.position.lerp(_pt,1-Math.exp(-dt*6))}
  P.g.rotation.y=angLerp(P.g.rotation.y,f,1-Math.exp(-dt*6));animPet(P,T,mv)}
 function emoFx(){const p=AV.root.position,k=AV.emo.k;if(k==='heart')emit(p.x,p.y+6.8,p.z,1,['#ff4f8f','#ff9ad5'],{tex:TEX.heart,add:false,speed:3,g:-3,size:.8,life:1.2});else if(k==='kpop')emit(p.x+(Math.random()-.5)*3,p.y+5,p.z,1,['#ff3fa4','#30e3ff','#ffe14d'],{tex:TEX.note,add:false,speed:3,g:-3,size:.8,life:1.2});else if(k==='ballet')emit(p.x,p.y+1,p.z,2,['#ffffff','#ff9ad5','#9be7ff'],{tex:TEX.star,speed:5,g:-1,size:.6,life:.9});else if(k==='cheer')emit(p.x,p.y+7,p.z,2,CONF,{tex:TEX.conf,add:false,speed:6,g:6,size:.5,life:1.2,spin:10})}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;T+=dt;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;T+=dt;perf(dt);
  if(mode==='play'&&G&&LV){if(G.state!=='pause'&&!$('rot').classList.contains('on')){acc+=dt;let n=0;while(acc>=STEP&&n<6){tick(STEP);acc-=STEP;n++}if(n>=6)acc=0}
   if(!G||!LV)return;
   const sp=Math.hypot(PL.vel.x,PL.vel.z),mv=sp>2&&G.state==='play';AV.root.position.copy(PL.pos);
@@ -984,7 +997,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,Math.max(0
   if(PET){if(PET.ground){PET.g.position.set(2.4,0,1.6);PET.g.rotation.y=-.5}else{PET.g.position.set(2.3,2.6+Math.sin(T*2.5)*.25,1);PET.g.rotation.y=-.5+Math.sin(T)*.2}PET.g.visible=true;animPet(PET,T,false)}if(TRAIL)TRAIL.m.visible=false;
   if(FAM){for(const A of FAM.npcs){animAvatar(A,dt,0,false,0,T);updBubble(A,dt)}for(const c of FAM.cats)animPet(c.P,T,false);
    if(mode==='menu'){bubT-=dt;if(bubT<=0){const [who,tx]=LOBBY_LINES[bubI++%LOBBY_LINES.length];say(FAM.npcs[who],tx,3.2);if(Math.random()<.5)FAM.npcs[who].emo={k:'wave',t:0};bubT=6.5}}}}
- updParticles(dt);updCam(dt);renderer.render(scene,camera)}
+ updBlob();updParticles(dt);updCam(dt);renderer.render(scene,camera)}
 
 /* ================= FULLSCREEN & APP ================= */
 const DE=document.documentElement,STANDALONE=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -993,8 +1006,8 @@ const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsRe
 function lockLand(){try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}
 function goFull(){if(STANDALONE){lockLand();return}if(!fsReq||fsEl())return;try{const p=fsReq.call(DE,{navigationUI:'hide'});if(p&&p.then)p.then(lockLand).catch(()=>{})}catch(_){}}
 function toggleFull(){ac();SFX.click();if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else goFull()}
-function updFull(){for(const id of ['bFull','hFull'])$(id).style.display=fsReq&&!STANDALONE?'':'none'}
-$('bFull').onclick=$('hFull').onclick=toggleFull;
+function updFull(){$('hFull').style.display=fsReq&&!STANDALONE?'':'none'}
+$('hFull').onclick=toggleFull;
 for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{updFull();setTimeout(()=>dispatchEvent(new Event('resize')),150)});updFull();
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('bInst').style.display=''});
 addEventListener('appinstalled',()=>{instEv=null;$('bInst').style.display='none';toast('📲 Jogo instalado! Abra pelo ícone da Olívia')});
