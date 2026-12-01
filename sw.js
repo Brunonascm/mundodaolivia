@@ -1,4 +1,4 @@
-const C = 'mundo-olivia-v3';
+const C = 'mundo-olivia-v4';
 const LOCAL = ['./', 'index.html', 'fotos.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(LOCAL)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
